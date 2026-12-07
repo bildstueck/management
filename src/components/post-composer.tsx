@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Settings2 } from "lucide-react";
+import { Settings2, Loader2, Check } from "lucide-react";
 import type { Platform } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,6 +108,7 @@ export function PostComposer({
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("mobile");
   const [uploading, setUploading] = useState(false);
   const [isSaving, startSaving] = useTransition();
+  const [justSaved, setJustSaved] = useState(false);
 
   const mediaById = new Map(mediaLibrary.map((m) => [m.id, m]));
 
@@ -185,6 +186,7 @@ export function PostComposer({
       };
     });
 
+    const isNewPost = !postId;
     startSaving(async () => {
       try {
         const result = await savePostAction(slug, {
@@ -194,11 +196,16 @@ export function PostComposer({
           scheduledAt: scheduledAt || null,
           channels,
         });
-        if (!postId) {
-          setPostId(result.id);
-          router.replace(`/w/${slug}/posts/${result.id}`);
-        }
+        if (isNewPost) setPostId(result.id);
+        setJustSaved(true);
         toast.success("Entwurf gespeichert.");
+        // Brief pause so the success state is actually visible before the
+        // page changes out from under it.
+        if (isNewPost) {
+          setTimeout(() => router.push(`/w/${slug}/posts`), 600);
+        } else {
+          setTimeout(() => setJustSaved(false), 1500);
+        }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Speichern fehlgeschlagen.");
       }
@@ -376,8 +383,20 @@ export function PostComposer({
               className="border-input h-9 rounded-md border bg-transparent px-3 text-sm shadow-xs"
             />
           </div>
-          <Button onClick={handleSave} disabled={isSaving} className="mt-5">
-            {isSaving ? "Wird gespeichert…" : "Entwurf speichern"}
+          <Button onClick={handleSave} disabled={isSaving || justSaved} className="mt-5">
+            {isSaving ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Wird gespeichert…
+              </>
+            ) : justSaved ? (
+              <>
+                <Check className="size-4" />
+                Gespeichert!
+              </>
+            ) : (
+              "Entwurf speichern"
+            )}
           </Button>
         </div>
       </div>
