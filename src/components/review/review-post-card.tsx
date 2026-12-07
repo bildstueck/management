@@ -7,7 +7,6 @@ import type { Platform, PostStatus } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { PLATFORM_META } from "@/components/platform-meta";
@@ -24,24 +23,6 @@ import {
   reconsiderReviewPostAction,
   editReviewPostTextAction,
 } from "@/app/review/[token]/actions";
-
-const STATUS_LABELS: Record<PostStatus, string> = {
-  DRAFT: "Entwurf",
-  PENDING_APPROVAL: "Wartet auf deine Freigabe",
-  APPROVED: "Freigegeben",
-  SCHEDULED: "Geplant",
-  PUBLISHED: "Veröffentlicht",
-  FAILED: "Fehlgeschlagen",
-};
-
-const STATUS_VARIANTS: Record<PostStatus, "default" | "secondary" | "destructive"> = {
-  DRAFT: "secondary",
-  PENDING_APPROVAL: "secondary",
-  APPROVED: "default",
-  SCHEDULED: "default",
-  PUBLISHED: "default",
-  FAILED: "destructive",
-};
 
 const dateFormatter = new Intl.DateTimeFormat("de-DE", {
   day: "2-digit",
@@ -60,15 +41,6 @@ type Channel = {
   media: PreviewMedia[];
 };
 
-type HistoryEvent = {
-  id: string;
-  action: string;
-  actorName: string | null;
-  actorUser: { name: string | null; email: string } | null;
-  note: string | null;
-  createdAt: Date;
-};
-
 export function ReviewPostCard({
   token,
   postId,
@@ -78,7 +50,6 @@ export function ReviewPostCard({
   scheduledAt,
   channels,
   comments,
-  history,
   canApprove,
   canEdit,
   canComment,
@@ -96,7 +67,6 @@ export function ReviewPostCard({
   scheduledAt: Date | null;
   channels: Channel[];
   comments: ReviewCommentItem[];
-  history: HistoryEvent[];
   canApprove: boolean;
   canEdit: boolean;
   canComment: boolean;
@@ -120,7 +90,6 @@ export function ReviewPostCard({
   const [text, setText] = useState(masterText);
   const [rejectReason, setRejectReason] = useState("");
   const [name, setName] = useState(reviewerName);
-  const [showHistory, setShowHistory] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [commentCount, setCommentCount] = useState(comments.length);
@@ -204,9 +173,7 @@ export function ReviewPostCard({
                 <XCircle className="size-3.5" />
                 Abgelehnt {relativeTime(localRejectedAt)}
               </span>
-            ) : (
-              <Badge variant={STATUS_VARIANTS[currentStatus]}>{STATUS_LABELS[currentStatus]}</Badge>
-            )}
+            ) : null}
             {scheduledAt && (
               <span className="text-xs text-muted-foreground">
                 geplant für {dateFormatter.format(scheduledAt)}
@@ -377,25 +344,6 @@ export function ReviewPostCard({
             initialComments={comments}
             onCommentsChange={(next) => setCommentCount(next.length)}
           />
-
-          {history.length > 0 && (
-            <div className="mt-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowHistory((v) => !v)}>
-                Verlauf ({history.length})
-              </Button>
-              {showHistory && (
-                <ul className="mt-1 flex flex-col gap-1 text-xs text-muted-foreground">
-                  {history.map((event) => (
-                    <li key={event.id} className="whitespace-pre-wrap">
-                      {new Date(event.createdAt).toLocaleString("de-DE")} —{" "}
-                      {event.actorUser?.name ?? event.actorUser?.email ?? event.actorName ?? "System"}:{" "}
-                      {event.note ?? event.action}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>

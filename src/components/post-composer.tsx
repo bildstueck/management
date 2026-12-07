@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MediaPickerGrid, type MediaOption } from "@/components/media-picker-grid";
+import { normalizeImageForUpload } from "@/lib/image-client";
 import { PLATFORM_META } from "@/components/platform-meta";
 import { FacebookPreview } from "@/components/previews/facebook-preview";
 import { InstagramPreview } from "@/components/previews/instagram-preview";
@@ -139,7 +140,8 @@ export function PostComposer({
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
+      for (const rawFile of Array.from(files)) {
+        const file = await normalizeImageForUpload(rawFile);
         const { uploadUrl, storageKey, publicUrl, mediaType } = await requestMediaUploadAction(
           slug,
           file.name,
@@ -249,7 +251,7 @@ export function PostComposer({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/jpeg,image/png,video/mp4,video/quicktime"
+                accept="image/*,video/mp4,video/quicktime"
                 className="hidden"
                 onChange={(e) => handleFiles(e.target.files)}
               />

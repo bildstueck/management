@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { normalizeImageForUpload } from "@/lib/image-client";
 import {
   requestReviewMediaUploadAction,
   confirmReviewMediaUploadAction,
@@ -35,7 +36,8 @@ export function ReviewUpload({ token }: { token: string }) {
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
+      for (const rawFile of Array.from(files)) {
+        const file = await normalizeImageForUpload(rawFile);
         const { uploadUrl, storageKey, publicUrl, mediaType } = await requestReviewMediaUploadAction(
           token,
           file.name,
@@ -77,7 +79,7 @@ export function ReviewUpload({ token }: { token: string }) {
           ref={fileInputRef}
           type="file"
           multiple
-          accept="image/jpeg,image/png,video/mp4,video/quicktime"
+          accept="image/*,video/mp4,video/quicktime"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />

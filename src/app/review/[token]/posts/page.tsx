@@ -47,7 +47,6 @@ export default async function ReviewPostsPage({
         canComment={canComment}
         reviewerName={reviewerName}
         comments={post.comments}
-        history={post.approvalEvents}
         compact={compact}
         approvedAt={compact && !isRejected ? post.updatedAt : undefined}
         rejectedAt={compact && isRejected ? (lastEvent?.createdAt ?? post.updatedAt) : undefined}
